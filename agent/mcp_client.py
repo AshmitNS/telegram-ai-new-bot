@@ -1,3 +1,5 @@
+import os
+
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 
@@ -10,6 +12,7 @@ async def get_mcp_tools():
                 "transport": "stdio",
                 "command": "python",
                 "args": ["-m", "mcp_server.server"],
+                "env": dict(os.environ),
             }
         }
     )
