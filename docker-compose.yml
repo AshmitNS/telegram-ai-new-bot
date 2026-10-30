@@ -1,0 +1,7 @@
+services:
+  telegram-ai-news-bot:
+    build: .
+    container_name: telegram-ai-news-bot
+    restart: unless-stopped
+    env_file:
+      - .env

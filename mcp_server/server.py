@@ -36,7 +36,7 @@ def collect_news(limit_per_source: int = 30) -> dict[str, Any]:
 
 
 @mcp.tool()
-def search_articles(query: str, limit: int = 10) -> list[dict[str, Any]]:
+def search_articles(query: str, limit: int = 5) -> list[dict[str, Any]]:
     """
     Search previously collected news articles by keyword or topic.
 
@@ -56,7 +56,7 @@ def search_articles(query: str, limit: int = 10) -> list[dict[str, Any]]:
 @mcp.tool()
 def get_articles_for_news_date(
     news_date: str,
-    limit: int = 100,
+    limit: int = 20,
 ) -> list[dict[str, Any]]:
     """
     Retrieve articles published on a specific calendar date in the configured

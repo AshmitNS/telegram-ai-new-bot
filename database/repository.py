@@ -193,3 +193,106 @@ def get_recent_conversation_messages(
 
     finally:
         conn.close()
+
+
+
+def get_daily_briefing(report_date, timezone: str) -> dict[str, Any] | None:
+    """Retrieve a saved briefing for a particular date and timezone."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT *
+                FROM daily_briefings
+                WHERE report_date = %s AND timezone = %s
+                """,
+                (report_date, timezone),
+            )
+            row = cur.fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def mark_daily_briefing_sent(briefing_id: int) -> None:
+    """Mark a briefing as sent after successful Telegram delivery."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE daily_briefings
+                SET status = 'sent', sent_at = NOW()
+                WHERE id = %s
+                """,
+                (briefing_id,),
+            )
+            if cur.rowcount != 1:
+                raise ValueError(f"Briefing {briefing_id} was not found")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def create_job_run(job_name: str, report_date=None) -> int:
+    """Create a job execution record."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO job_runs (job_name, report_date, status)
+                VALUES (%s, %s, 'running')
+                RETURNING id
+                """,
+                (job_name, report_date),
+            )
+            row = cur.fetchone()
+        conn.commit()
+        return row["id"]
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def finish_job_run(
+    job_run_id: int,
+    status: str,
+    error_message: str | None = None,
+    details: dict | None = None,
+) -> None:
+    """Finish a job execution and store its outcome."""
+    if status not in {"success", "partial", "failed"}:
+        raise ValueError("Invalid job status")
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE job_runs
+                SET status = %s,
+                    finished_at = NOW(),
+                    error_message = %s,
+                    details = %s
+                WHERE id = %s
+                """,
+                (
+                    status,
+                    error_message,
+                    psycopg.types.json.Jsonb(details or {}),
+                    job_run_id,
+                ),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()

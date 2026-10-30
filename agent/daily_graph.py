@@ -137,9 +137,18 @@ def save_briefing(state: BriefingState) -> dict[str, Any]:
                 VALUES (%s, %s, %s, %s, 'draft')
                 ON CONFLICT (report_date, timezone)
                 DO UPDATE SET
-                    summary = EXCLUDED.summary,
-                    article_ids = EXCLUDED.article_ids,
-                    status = 'draft'
+                    summary = CASE
+                        WHEN daily_briefings.status = 'sent'
+                        THEN daily_briefings.summary
+                        ELSE EXCLUDED.summary
+                    END,
+                    article_ids = CASE
+                        WHEN daily_briefings.status = 'sent'
+                        THEN daily_briefings.article_ids
+                        ELSE EXCLUDED.article_ids
+                    END,
+                    status = daily_briefings.status,
+                    sent_at = daily_briefings.sent_at
                 RETURNING id
                 """,
                 (
