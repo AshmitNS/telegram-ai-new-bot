@@ -1,0 +1,15 @@
+python-telegram-bot
+langchain-mcp-adapters>=0.3.2,<0.4
+langchain
+langchain-core
+langchain-groq
+langgraph
+langgraph-checkpoint-postgres
+mcp>=1.28,<2
+feedparser
+httpx
+apscheduler
+psycopg[binary,pool]
+pydantic-settings
+python-dotenv
+beautifulsoup4
